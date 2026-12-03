@@ -65,6 +65,19 @@ Every check is deterministic and explainable. A failed check means **repository 
 - **NEEDS WORK** — score >= 60
 - **NOT READY** — score < 60
 
+## From findings to a release decision
+
+An audit score is only the beginning of a review. Use the findings to decide which evidence is missing, not to infer that the application is safe.
+
+| Finding | Evidence to request before release |
+| --- | --- |
+| No evaluation signal | A representative labelled dataset, baseline results, regression criteria and named owners |
+| No human oversight | A list of actions requiring approval, escalation paths and tests that bypass attempts are rejected |
+| No reliability evidence | Timeout and retry limits, fallback behavior, failure-injection results and rollback instructions |
+| No cost controls | Per-request and aggregate budgets, usage telemetry and behavior when limits are reached |
+
+For the wider decision process, see the [AI prototype production-readiness guide](https://uzairkhatri.com/library/evaluating-ai-prototype-production-readiness/) and [AI agent guardrails guide](https://uzairkhatri.com/insights/ai-agent-guardrails/). These complement the static checks; they are not additional tool features or guarantees.
+
 ## Design principles
 
 1. Evidence over guesses.
