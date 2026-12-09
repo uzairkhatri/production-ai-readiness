@@ -104,7 +104,7 @@ Static repository evidence cannot prove runtime behavior, model quality, securit
 
 Built by **[Uzair Khatri](https://uzairkhatri.com)** — Production AI Systems Architect.
 
-[Website](https://uzairkhatri.com) · [LinkedIn](https://www.linkedin.com/in/uzair-khatri/) · [Production AI Playbook](https://uzairkhatri.com/ai-playbook/)
+[Website](https://uzairkhatri.com) · [AI Architecture Audit](https://uzairkhatri.com/services/ai-audit/) · [Free Readiness Diagnostic](https://uzairkhatri.com/audit/) · [Production AI Playbook](https://uzairkhatri.com/ai-playbook/) · [LinkedIn](https://www.linkedin.com/in/uzair-khatri/)
 
 ## License
 
