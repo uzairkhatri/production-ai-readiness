@@ -17,6 +17,8 @@ def parser():
     demo = sub.add_parser("simulate-payment", help="Replay a post-commit timeout offline")
     demo.add_argument("--mode", choices=("compare", "unsafe", "safe"), default="compare")
     demo.add_argument("--format", choices=("terminal", "json"), default="terminal")
+    lab = sub.add_parser("replay", help="Generate an offline failure dashboard")
+    lab.add_argument("--output", default="reliability.html")
     return p
 
 def main():
@@ -24,6 +26,16 @@ def main():
     if args.command == "simulate-payment":
         from .retry import simulate
         return simulate(args.mode, args.format)
+    if args.command == "replay":
+        from .dashboard import render
+        try:
+            with Path(args.output).open("x", encoding="utf-8") as output:
+                output.write(render())
+        except OSError as exc:
+            print(f"error: {exc}")
+            return 2
+        print(args.output)
+        return 0
     root = Path(args.path)
     try:
         cfg=load_config(root,args.config); repo=Repository(root,cfg.exclude)

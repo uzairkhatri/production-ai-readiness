@@ -6,11 +6,21 @@ Production AI Readiness is an open-source Python CLI that performs a determinist
 
 It is a **readiness signal, not a certification**: the tool reports what it can prove from repository evidence and labels what still requires human verification.
 
-<p align="center">
-  <img src="./docs/assets/readiness-demo.svg" alt="Production AI Readiness CLI audit showing readiness dimensions and evidence-based findings" width="100%" />
-</p>
+## Replay three failures in your browser
 
-<p align="center"><strong>Catch production AI risks before the PR merges.</strong></p>
+After installation run `production-ai-readiness replay`, then open `reliability.html`. Use **Next event** to step through a trace or **Replay** to watch the sequence. Choose a fresh path with `--output` to keep earlier reports.
+
+![Offline comparison of payment retries, provider failure and token limits](docs/assets/failures.gif)
+
+| Scenario | Without a safeguard | With a safeguard |
+| --- | --- | --- |
+| Lost payment acknowledgement | Two $100 charges | One $100 charge |
+| Two primary timeouts | Request fails | Fallback returns a response |
+| Six repeated 500-token calls | 3,000 tokens | Third call blocked before exceeding 1,200 |
+
+The dashboard replays Python-generated traces offline. The provider example assumes an available fallback. The token example reserves the full call allowance before each step. Neither verifies a live deployment.
+
+For your own synchronous tests, import `run_request` or `TokenBudget` from `production_ai_readiness.scenarios`. Set timeouts inside your provider callbacks. Only connection errors and timeouts trigger another attempt. Use a budget per sequential run and reserve a conservative input plus output limit. The helper does not enforce provider output lengths, count actual tokens or synchronize concurrent workers.
 
 ## Reproduce a duplicate payment locally
 
