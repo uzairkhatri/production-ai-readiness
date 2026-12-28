@@ -12,6 +12,23 @@ It is a **readiness signal, not a certification**: the tool reports what it can 
 
 <p align="center"><strong>Catch production AI risks before the PR merges.</strong></p>
 
+## Reproduce a duplicate payment locally
+
+After installation, run `production-ai-readiness simulate-payment`. An in-memory provider records a $100 payment, then loses the acknowledgement. Retrying with a new key records $200 in total. Reusing the original key returns the first receipt and keeps the total at $100. No network, API key or money is involved.
+
+The comparison exits 0 when both expected outcomes occur. Use `--mode unsafe` to see a failing exit code, or `--mode safe --format json` to inspect the passing trace.
+
+To exercise your own synchronous retry code in a test, pass a handler that uses **only** the injected charge function. The handler receives the function, order ID and amount in cents, and returns the provider receipt.
+
+```python
+from production_ai_readiness.retry import check_retry, stable_key
+
+result = check_retry(stable_key)  # Replace stable_key with your test adapter.
+assert result.passed, result.events
+```
+
+The check expects two attempts, a single $100 charge and confirmation of the first receipt. The fake provider assumes atomic idempotency and simulates one lost response. It does not model concurrency, key expiration or real provider behavior. The static audit score stays separate.
+
 ## Quick start
 
 ```bash

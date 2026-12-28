@@ -14,10 +14,17 @@ def parser():
     audit.add_argument("--output"); audit.add_argument("--fail-below",type=int,choices=range(0,101),metavar="0-100")
     audit.add_argument("--config"); audit.add_argument("--baseline",help="Previous JSON report to compare against")
     audit.add_argument("--diff-output",help="Write baseline comparison as JSON")
+    demo = sub.add_parser("simulate-payment", help="Replay a post-commit timeout offline")
+    demo.add_argument("--mode", choices=("compare", "unsafe", "safe"), default="compare")
+    demo.add_argument("--format", choices=("terminal", "json"), default="terminal")
     return p
 
 def main():
-    args=parser().parse_args(); root=Path(args.path)
+    args = parser().parse_args()
+    if args.command == "simulate-payment":
+        from .retry import simulate
+        return simulate(args.mode, args.format)
+    root = Path(args.path)
     try:
         cfg=load_config(root,args.config); repo=Repository(root,cfg.exclude)
     except (ValueError,OSError,json.JSONDecodeError) as exc:
