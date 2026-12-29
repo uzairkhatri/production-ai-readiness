@@ -6,11 +6,38 @@ Production AI Readiness is an open-source Python CLI that performs a determinist
 
 It is a **readiness signal, not a certification**: the tool reports what it can prove from repository evidence and labels what still requires human verification.
 
-<p align="center">
-  <img src="./docs/assets/readiness-demo.svg" alt="Production AI Readiness CLI audit showing readiness dimensions and evidence-based findings" width="100%" />
-</p>
+## Replay three failures in your browser
 
-<p align="center"><strong>Catch production AI risks before the PR merges.</strong></p>
+After installation run `production-ai-readiness replay`, then open `reliability.html`. Use **Next event** to step through a trace or **Replay** to watch the sequence. Choose a fresh path with `--output` to keep earlier reports.
+
+![Offline comparison of payment retries, provider failure and token limits](docs/assets/failures.gif)
+
+| Scenario | Without a safeguard | With a safeguard |
+| --- | --- | --- |
+| Lost payment acknowledgement | Two $100 charges | One $100 charge |
+| Two primary timeouts | Request fails | Fallback returns a response |
+| Six repeated 500-token calls | 3,000 tokens | Third call blocked before exceeding 1,200 |
+
+The dashboard replays Python-generated traces offline. The provider example assumes an available fallback. The token example reserves the full call allowance before each step. Neither verifies a live deployment.
+
+For your own synchronous tests, import `run_request` or `TokenBudget` from `production_ai_readiness.scenarios`. Set timeouts inside your provider callbacks. Only connection errors and timeouts trigger another attempt. Use a budget per sequential run and reserve a conservative input plus output limit. The helper does not enforce provider output lengths, count actual tokens or synchronize concurrent workers.
+
+## Reproduce a duplicate payment locally
+
+After installation, run `production-ai-readiness simulate-payment`. An in-memory provider records a $100 payment, then loses the acknowledgement. Retrying with a new key records $200 in total. Reusing the original key returns the first receipt and keeps the total at $100. No network, API key or money is involved.
+
+The comparison exits 0 when both expected outcomes occur. Use `--mode unsafe` to see a failing exit code, or `--mode safe --format json` to inspect the passing trace.
+
+To exercise your own synchronous retry code in a test, pass a handler that uses **only** the injected charge function. The handler receives the function, order ID and amount in cents, and returns the provider receipt.
+
+```python
+from production_ai_readiness.retry import check_retry, stable_key
+
+result = check_retry(stable_key)  # Replace stable_key with your test adapter.
+assert result.passed, result.events
+```
+
+The check expects two attempts, a single $100 charge and confirmation of the first receipt. The fake provider assumes atomic idempotency and simulates one lost response. It does not model concurrency, key expiration or real provider behavior. The static audit score stays separate.
 
 ## Quick start
 
