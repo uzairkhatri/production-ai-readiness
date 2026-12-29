@@ -1,0 +1,44 @@
+import json
+import sys
+import pytest
+from production_ai_readiness.cli import main
+from production_ai_readiness.rules import evaluate
+from production_ai_readiness.scanner import Repository
+from production_ai_readiness.reporters import sarif
+from production_ai_readiness.scoring import build_result
+
+
+def audit(monkeypatch, root, *args):
+    monkeypatch.setattr(sys, "argv", ["cli", "audit", str(root), *map(str, args)])
+    return main()
+
+
+@pytest.mark.parametrize("fmt,ext", [("json", "json"), ("markdown", "md"), ("sarif", "sarif")])
+def test_repeated_scan_stays_empty(tmp_path, monkeypatch, fmt, ext):
+    out = tmp_path / ("evaluation-policy." + ext)
+    assert audit(monkeypatch, tmp_path, "--format", fmt, "--output", out) == 0
+    out.rename(tmp_path / ("renamed-policy." + ext))
+    assert audit(monkeypatch, tmp_path, "--fail-below", "60") == 1
+    assert build_result(".", evaluate(Repository(tmp_path))).score == 0
+
+
+def test_mentions_and_report_artifacts_never_pass(tmp_path):
+    for path, content in {
+        "Dockerfile": "RUN pip install --no-cache-dir .",
+        "test_hybrid.py": "def test_no_fallback():\n    fallback()",
+        "guide.md": "logging retry fallback approval privacy schema cache score trace_id",
+        "app.py": 'verbs = "redact"\n# logger.info()\nhelp_text = "human review"',
+        "evaluation-policy.json": '{"message":"secret, redact, approve, expected, cache"}',
+    }.items():
+        (tmp_path / path).write_text(content)
+    result = build_result(".", evaluate(Repository(tmp_path)))
+    assert result.score == 0
+    assert all("locations" not in item for item in json.loads(sarif(result))["runs"][0]["results"])
+
+
+def test_positive_evidence_and_strict_exit(tmp_path, monkeypatch):
+    (tmp_path / "app.py").write_text("logger.info('start')\nredact_pii(text)\nfallback()\n")
+    (tmp_path / "settings.json").write_text('{"token_budget":1200}')
+    result = build_result(".", evaluate(Repository(tmp_path)))
+    assert sum(f.severity == "PASS" for d in result.dimensions for f in d.findings) == 4
+    assert audit(monkeypatch, tmp_path, "--fail-below", "0", "--fail-on-high") == 1

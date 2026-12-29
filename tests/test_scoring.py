@@ -4,10 +4,10 @@ from production_ai_readiness.scoring import build_result
 def dim(name, score, severity="PASS"):
     return DimensionResult(name, score, (Finding(name, severity, "test", "test"),))
 
-def test_ready_requires_high_score_and_no_high_findings():
+def test_high_coverage_requires_high_score_and_no_high_findings():
     result = build_result(".", tuple(dim(str(i), 100) for i in range(8)))
     assert result.score == 100
-    assert result.verdict == "READY"
+    assert result.verdict == "HIGH STATIC COVERAGE"
 
 def test_high_finding_prevents_ready():
     dims = [dim(str(i), 100) for i in range(8)]

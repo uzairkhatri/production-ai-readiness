@@ -1,10 +1,28 @@
 # Production AI Readiness
 
-> **Audit an AI/LLM application before it reaches production.**
+Scan a Python AI project for implementation signals across eight areas. The scanner parses source without running it. A high score cannot establish that controls work.
 
-Production AI Readiness is an open-source Python CLI that performs a deterministic, evidence-based audit of an AI application's repository across **evaluation, observability, guardrails, RAG quality, security & PII, reliability, cost controls, and human oversight**.
+## Quick start
 
-It is a **readiness signal, not a certification**: the tool reports what it can prove from repository evidence and labels what still requires human verification.
+From a checkout with Python 3.10+ in a virtual environment, run
+
+```bash
+python -m pip install -e .
+production-ai-readiness audit examples/sample-ai-app
+production-ai-readiness audit examples/production-ready
+python examples/production-ready/app.py
+```
+
+Enter `no` to withhold the answer. The second example is a small, incomplete exercise despite its directory name. [Walk through the checks](docs/demo.md).
+
+Scan your application directory to keep unrelated demos out of the score. Replace the path below with your own.
+
+```bash
+production-ai-readiness audit ./my-app --format json --output readiness.json
+production-ai-readiness audit ./my-app --baseline readiness.json --diff-output changes.json --fail-below 60 --fail-on-high
+```
+
+The second command exits 1 if either condition fails. The numeric threshold alone allows HIGH findings. Reports also support `terminal`, `markdown` and `sarif`. Missing controls are repository-wide findings without invented line numbers.
 
 ## Replay three failures in your browser
 
@@ -39,57 +57,18 @@ assert result.passed, result.events
 
 The check expects two attempts, a single $100 charge and confirmation of the first receipt. The fake provider assumes atomic idempotency and simulates one lost response. It does not model concurrency, key expiration or real provider behavior. The static audit score stays separate.
 
-## Quick start
+## What counts
 
-```bash
-python -m pip install -e .
-production-ai-readiness audit .
-```
+The [detectors](src/production_ai_readiness/signals.py) recognize selected Python calls, decorators, model declarations and evaluation assertions. A positive top-level JSON number named `token_budget`, `cost_limit`, `rate_limit` or `quota` also counts as a configuration signal. Documentation and filenames alone earn no credit.
 
-Reports:
-
-```bash
-production-ai-readiness audit . --format json --output readiness.json
-production-ai-readiness audit . --format markdown --output readiness.md
-production-ai-readiness audit . --format sarif --output readiness.sarif
-production-ai-readiness audit . --fail-below 60
-```
-
-## See the signal change
-
-The repository ships two small examples so you can see the audit behavior instead of taking the README's word for it.
-
-```bash
-# deliberately incomplete AI app
-production-ai-readiness audit examples/sample-ai-app
-
-# example with explicit production-readiness evidence
-production-ai-readiness audit examples/production-ready
-```
-
-The second example includes evaluation, guardrails, retrieval, logging, PII handling, reliability controls, budgets/rate limits and human review. These are **static evidence demonstrations, not a production-safety certification**.
-
-[Read the demo walkthrough →](docs/demo.md)
-
-## What it checks
-
-| Dimension | Repository evidence |
-|---|---|
-| **Evaluation** | eval/test directories, evaluation configuration, quality assertions |
-| **Observability** | tracing, metrics, logging configuration and instrumentation |
-| **Guardrails** | validation, policy/guardrail modules, structured input/output controls |
-| **RAG Quality** | retrieval/reranking code plus retrieval evaluation evidence |
-| **Security & PII** | secret hygiene, security/auth modules, PII/privacy handling |
-| **Reliability** | retry, timeout, fallback and circuit-breaker evidence |
-| **Cost Controls** | token/budget/rate-limit/caching controls |
-| **Human Oversight** | approval, escalation and human-in-the-loop mechanisms |
+Review every match. A call may be unreachable or a stub, and a configured limit may never be enforced. Aliases, custom implementations, unparseable files and other languages can be missed. Repository scans include example applications.
 
 ## Scoring
 
 Every check is deterministic and explainable. A failed check means **repository evidence was not detected**; it does not claim the runtime system is unsafe.
 
-- **READY** — score >= 85 and no HIGH findings
-- **NEEDS WORK** — score >= 60
+- **HIGH STATIC COVERAGE** — score >= 85 and no HIGH findings
+- **NEEDS WORK** — other scores >= 60
 - **NOT READY** — score < 60
 
 ## From findings to a release decision
@@ -116,16 +95,6 @@ For the wider decision process, see the [AI prototype production-readiness guide
 ## Limitations
 
 Static repository evidence cannot prove runtime behavior, model quality, security posture, compliance, or operational readiness. Dynamic evaluation, red teaming, load testing, privacy review, infrastructure inspection and human architecture review remain necessary for high-risk systems.
-
-## Roadmap
-
-- richer framework-specific detectors
-- packaged demo / release artifacts
-- configurable rule weights
-- SARIF output
-- baseline/diff mode for pull requests
-- optional runtime evidence adapters
-- plugin API for organization-specific rules
 
 ## Author
 
