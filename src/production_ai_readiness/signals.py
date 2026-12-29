@@ -9,7 +9,7 @@ CALLS = {
     "logging": {"getLogger", "get_logger", "basicConfig"},
     "validation": {"validate", "validate_input", "model_validate", "field_validator", "parse_obj"},
     "policy": {"check_policy", "enforce_policy", "apply_guardrails", "check_guardrails"},
-    "retrieval": {"retrieve", "rerank", "query_points", "similarity_search", "embed", "vector_search"},
+    "retrieval": {"retrieve", "rerank", "query_points", "similarity_search", "embed", "vector_search", "embed_documents", "embed_query", "aembed_documents", "aembed_query"},
     "security controls": {"authorize", "authenticate", "check_permission", "compare_digest"},
     "PII/privacy": {"redact", "redact_pii", "mask_pii", "anonymize"},
     "timeouts/retries": {"retry", "with_retries", "backoff", "wait_for", "timeout"},
@@ -26,6 +26,21 @@ def name(node):
     return getattr(node, "id", getattr(node, "attr", ""))
 
 
+def retrieval_call(node):
+    """Distinguish document retrieval from resource lookups."""
+    method = name(node.func)
+    receiver = name(getattr(node.func, "value", None)).lower()
+    keys = {arg.arg for arg in node.keywords}
+    if method == "query":
+        return bool(keys & {"query_embeddings", "query_texts"})
+    if method == "search":
+        return any(name(arg) in {"query_embeddings", "query_vectors"} for arg in node.args)
+    if method == "retrieve" and isinstance(node.func, ast.Attribute):
+        return ("retriev" in receiver or "vector" in receiver or
+                bool(keys & {"query", "query_text", "query_embedding"}))
+    return method in CALLS["retrieval"]
+
+
 def python_signals(path, tree):
     is_test = ("tests" in path.parts or "test" in path.parts or path.name.startswith("test_")
                or path.name.endswith("_test.py"))
@@ -34,13 +49,15 @@ def python_signals(path, tree):
     for node in ast.walk(tree):
         if isinstance(node, ast.Assert) and is_eval and not isinstance(node.test, ast.Constant):
             yield "evaluation suite", node.lineno, "evaluation assertion"
-            yield "quality assertions", node.lineno, "assert"
+            quality = METRICS | {"score", "accuracy", "precision", "recall", "f1", "pass_rate", "exact_match"}
+            if any(name(expr) in quality for expr in ast.walk(node.test)):
+                yield "quality assertions", node.lineno, "metric assertion"
             for expr in ast.walk(node.test):
                 if name(expr) in METRICS:
                     yield "retrieval evaluation", node.lineno, name(expr)
         if isinstance(node, ast.Call) and is_eval and name(node.func) in METRICS:
             yield "retrieval evaluation", node.lineno, name(node.func)
-        if is_test:
+        if is_test or is_eval or "bench" in path.parts[:-1]:
             continue
         if isinstance(node, ast.ClassDef) and any(name(b) == "BaseModel" for b in node.bases):
             yield "validation", node.lineno, "BaseModel"
@@ -52,7 +69,11 @@ def python_signals(path, tree):
         if not isinstance(node, ast.Call):
             continue
         called = name(node.func)
+        if retrieval_call(node):
+            yield "retrieval", node.lineno, called
         for label, functions in CALLS.items():
+            if label == "retrieval":
+                continue
             if called in functions:
                 yield label, node.lineno, called
         if isinstance(node.func, ast.Attribute) and name(node.func.value) in {"logger", "logging", "log"}:
@@ -67,6 +88,8 @@ def candidates(repo):
     found = {}
     for file in repo.files:
         path = file.relative_to(repo.root)
+        if {".github", "docs", "examples", "samples", "tutorials"}.intersection(path.parts[:-1]):
+            continue
         if file.suffix not in {".py", ".json"} or file.name == ".production-ai-readiness.json":
             continue
         try:
