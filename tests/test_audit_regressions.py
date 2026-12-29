@@ -84,3 +84,10 @@ def test_generic_benchmark_assertion_is_not_a_quality_metric(tmp_path):
     assert "quality assertions" not in candidates(Repository(tmp_path))
     path.write_text("assert result.accuracy > 0.8")
     assert "quality assertions" in candidates(Repository(tmp_path))
+
+
+def test_benchmark_timeout_does_not_count_as_an_app_control(tmp_path):
+    from production_ai_readiness.signals import candidates
+    (tmp_path / "benchmarks").mkdir()
+    (tmp_path / "benchmarks" / "prepare.py").write_text("fetch(url, timeout=30)")
+    assert not candidates(Repository(tmp_path))

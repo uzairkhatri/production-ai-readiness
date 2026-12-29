@@ -23,7 +23,7 @@ Four of seven original retrieval matches were unrelated lookups. The files and l
 - Instructor fetched a message batch. No replacement retrieval candidate was detected.
 - LangGraph's memory store called `embed_documents`. The new detector recognizes it. An embedding call alone does not prove a complete retrieval pipeline.
 - Evaluation code that only checks a response type or list length no longer earns separate quality metric credit. A metric name is still a heuristic.
-- Documentation scripts and examples previously supplied evidence for LangGraph and the OpenAI Agents SDK. Excluding those paths still leaves possible matches in development tooling, including LangGraph's bench directory.
+- Documentation scripts and examples previously supplied evidence for LangGraph and the OpenAI Agents SDK. Benchmark and evaluation code can supply metric evidence but no longer supplies application controls. Other development tooling can still contribute matches.
 
 The same issue affected this repository. Its configured root score drops from 69 to 7 when examples are excluded. The scanner is a CLI, and the included AI demo is a separate target. CI now explicitly checks that demo at the existing 50-point threshold. The root no longer gets credit for its examples.
 

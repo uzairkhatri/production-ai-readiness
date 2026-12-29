@@ -57,7 +57,7 @@ def python_signals(path, tree):
                     yield "retrieval evaluation", node.lineno, name(expr)
         if isinstance(node, ast.Call) and is_eval and name(node.func) in METRICS:
             yield "retrieval evaluation", node.lineno, name(node.func)
-        if is_test:
+        if is_test or is_eval or "bench" in path.parts[:-1]:
             continue
         if isinstance(node, ast.ClassDef) and any(name(b) == "BaseModel" for b in node.bases):
             yield "validation", node.lineno, "BaseModel"
