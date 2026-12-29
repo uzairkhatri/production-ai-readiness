@@ -9,5 +9,5 @@ def build_result(path: str, dimensions: tuple[DimensionResult, ...], weights: di
     else:
         score=round(sum(d.score for d in dimensions)/len(dimensions))
     has_high=any(f.severity=="HIGH" for d in dimensions for f in d.findings)
-    verdict="READY" if score>=85 and not has_high else "NEEDS WORK" if score>=60 else "NOT READY"
+    verdict="HIGH STATIC COVERAGE" if score>=85 and not has_high else "NEEDS WORK" if score>=60 else "NOT READY"
     return AuditResult(path,score,verdict,dimensions)
