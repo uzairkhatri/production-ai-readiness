@@ -33,7 +33,8 @@ def test_mentions_and_report_artifacts_never_pass(tmp_path):
         (tmp_path / path).write_text(content)
     result = build_result(".", evaluate(Repository(tmp_path)))
     assert result.score == 0
-    assert all("locations" not in item for item in json.loads(sarif(result))["runs"][0]["results"])
+    for item in json.loads(sarif(result))["runs"][0]["results"]:
+        assert item["locations"] == [{"physicalLocation": {"artifactLocation": {"uri": "./"}}}]
 
 
 def test_positive_evidence_and_strict_exit(tmp_path, monkeypatch):
