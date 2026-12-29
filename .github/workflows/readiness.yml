@@ -15,8 +15,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e .
-      - name: Audit production AI readiness
-        run: production-ai-readiness audit . --format sarif --output readiness.sarif --fail-below 50
+      - name: Audit the runnable example
+        run: production-ai-readiness audit examples/production-ready --format sarif --output readiness.sarif --fail-below 50
       - name: Upload SARIF
         if: always()
         uses: github/codeql-action/upload-sarif@v3

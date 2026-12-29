@@ -43,3 +43,44 @@ def test_positive_evidence_and_strict_exit(tmp_path, monkeypatch):
     result = build_result(".", evaluate(Repository(tmp_path)))
     assert sum(f.severity == "PASS" for d in result.dimensions for f in d.findings) == 4
     assert audit(monkeypatch, tmp_path, "--fail-below", "0", "--fail-on-high") == 1
+
+
+@pytest.mark.parametrize("call", [
+    "i18n.retrieve('manager', 'role')", "client.jobs.retrieve(job_id)",
+    "client.assistants.retrieve(assistant_id=key)", "client.batches.retrieve(batch_id)",
+    "database.query(user)", "re.search(pattern, text)",
+])
+def test_resource_lookup_is_not_rag(tmp_path, call):
+    from production_ai_readiness.signals import candidates
+    (tmp_path / "app.py").write_text(call)
+    assert "retrieval" not in candidates(Repository(tmp_path))
+
+
+@pytest.mark.parametrize("call", [
+    "collection.query(query_texts=[q])", "model.embed_documents(texts)",
+    "index.search(query_embeddings, 5)", "retriever.retrieve(q)", "store.retrieve(query=q)",
+])
+def test_vector_calls(tmp_path, call):
+    from production_ai_readiness.signals import candidates
+    (tmp_path / "app.py").write_text(call)
+    assert "retrieval" in candidates(Repository(tmp_path))
+
+
+def test_example_must_be_scanned_explicitly(tmp_path):
+    from production_ai_readiness.signals import candidates
+    for folder in ("examples", "docs", ".github", "samples", "tutorials"):
+        path = tmp_path / folder
+        path.mkdir()
+        (path / "app.py").write_text("retrieve(q)")
+        assert "retrieval" in candidates(Repository(path))
+    assert not candidates(Repository(tmp_path))
+
+
+def test_generic_benchmark_assertion_is_not_a_quality_metric(tmp_path):
+    from production_ai_readiness.signals import candidates
+    (tmp_path / "evals").mkdir()
+    path = tmp_path / "evals" / "check.py"
+    path.write_text("assert isinstance(response, User)")
+    assert "quality assertions" not in candidates(Repository(tmp_path))
+    path.write_text("assert result.accuracy > 0.8")
+    assert "quality assertions" in candidates(Repository(tmp_path))

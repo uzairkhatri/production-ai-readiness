@@ -2,6 +2,8 @@
 
 Scan a Python AI project for implementation signals across eight areas. The scanner parses source without running it. A high score cannot establish that controls work.
 
+[Ten open-source audits](benchmarks/README.md) show where the scanner confused API lookups with retrieval and how those matches changed.
+
 ## Quick start
 
 From a checkout with Python 3.10+ in a virtual environment, run
@@ -61,7 +63,7 @@ The check expects two attempts, a single $100 charge and confirmation of the fir
 
 The [detectors](src/production_ai_readiness/signals.py) recognize selected Python calls, decorators, model declarations and evaluation assertions. A positive top-level JSON number named `token_budget`, `cost_limit`, `rate_limit` or `quota` also counts as a configuration signal. Documentation and filenames alone earn no credit.
 
-Review every match. A call may be unreachable or a stub, and a configured limit may never be enforced. Aliases, custom implementations, unparseable files and other languages can be missed. Repository scans include example applications.
+Review every match. A call may be unreachable or a stub, and a configured limit may never be enforced. Aliases, custom implementations, unparseable files and other languages can be missed. Nested `examples`, `samples`, `docs`, `tutorials` and `.github` directories are skipped. Scan a demo directory directly to include it.
 
 ## Scoring
 

@@ -1,0 +1,10 @@
+openai/openai-agents-python v0.2.0 8fdbe093875ef8ee7a52a170281a9fecae48d14c
+pydantic/pydantic-ai v0.4.0 11d1cde257b95377438f99bfd5da0d30a34bf9cb
+langchain-ai/langgraph 0.4.8 746142fb0752f21440ce0e3b072e46fd8e591a39
+deepset-ai/haystack v2.14.0 2ba6f8b9905598f6709781ca651459e33db22372
+crewAIInc/crewAI 0.130.0 99133104dd1a3f77a8558aa882243d702893a1ca
+microsoft/autogen python-v0.6.1 348bcb17a83d024724bf48ccef53acd8bca9297e
+open-webui/open-webui v0.6.15 b5f4c85bb196c16a775802907aedd87366f58b0f
+langgenius/dify 1.4.2 acb2488fc8f9ba66cea5a4d99571a9f2eeb862b1
+instructor-ai/instructor 1.7.9 69294787bef4f43f44a9309580371d7d0783cabf
+stanfordnlp/dspy 2.6.27 34e839a8dd73df02ccdadd8cbd5533f48fef547f
